@@ -2,7 +2,7 @@
 
 The West Texas Analytics website, served by GitHub Pages.
 
-- `index.html` — the whole site: animated sunrise over the Twin Buttes, menu (Home · Tools · Contact), contact footer.
+- `index.html` — the whole site: animated sunrise over the Twin Buttes (first screen), an About overview below it (what WTA does, how I work, contact), menu (Home · About · Tools · Contact), contact footer.
 - `CNAME` — custom domain for GitHub Pages.
 - Icons (`favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`) and the link-preview image (`og.jpg`).
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>West Texas Analytics</title>
-<meta name="description" content="West Texas Analytics, LLC · San Angelo, Texas">
+<meta name="description" content="Independent data, GIS and workflow consulting for Texas appraisal districts. San Angelo, Texas.">
 <meta name="theme-color" content="#24394A">
 <link rel="canonical" href="https://westtexasanalytics.com/">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="West Texas Analytics">
-<meta property="og:description" content="West Texas Analytics, LLC · San Angelo, Texas">
+<meta property="og:description" content="Independent data, GIS and workflow consulting for Texas appraisal districts. San Angelo, Texas.">
 <meta property="og:url" content="https://westtexasanalytics.com/">
 <meta property="og:image" content="https://westtexasanalytics.com/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +23,8 @@
   :root { --sky:#24394A; --ink:#1A2A37; --cream:#FFF6D8; --ground:#FDF4D9; --line:#E7DCC0; --sun:#D98A3D; --muted:#4A5560; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { background: var(--ground); color: var(--ink); font-family: Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 
   /* One screen: the sunrise fills everything above the footer. */
@@ -75,6 +77,46 @@
     .title { padding-bottom: 16vh; }
     footer { flex-direction: column; }
   }
+
+  /* Overview, below the one-screen sunrise. */
+  /* The sunrise still fills the first screen; the overview is one scroll down. */
+  header { min-height: max(420px, 100vh); min-height: max(420px, 100svh); }
+  .overview { background: var(--ground); padding: clamp(48px, 7vw, 88px) clamp(20px, 6vw, 96px) clamp(40px, 6vw, 72px); }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .kick { font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--sun); margin: 0 0 12px; }
+  .overview h2 { font-family: Bitter, Georgia, serif; font-weight: 700; font-size: clamp(28px, 3.6vw, 42px); line-height: 1.15; letter-spacing: -0.015em; margin: 0 0 18px; color: var(--sky); max-width: 22ch; }
+  .lead { font-size: clamp(17px, 1.6vw, 19px); line-height: 1.6; margin: 0 0 40px; max-width: 64ch; }
+  .overview h3 { font-family: Bitter, Georgia, serif; font-weight: 700; font-size: 21px; color: var(--sky); margin: 0 0 18px; display: flex; align-items: center; gap: 12px; }
+  .overview h3::before { content: ""; width: 28px; height: 3px; background: var(--sun); border-radius: 2px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0 0 48px; padding: 0; list-style: none; }
+  .cards li { background: #FFFCF4; border: 1px solid var(--line); border-top: 3px solid var(--sun); border-radius: 10px; padding: 20px 20px 22px; }
+  .cards b { display: block; font-family: Bitter, Georgia, serif; font-size: 18px; color: var(--sky); margin-bottom: 8px; }
+  .cards p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--sky); color: var(--cream); border-radius: 12px; margin: 0 0 48px; overflow: hidden; }
+  .how div { padding: 24px 26px; }
+  .how div + div { border-left: 1px solid rgba(255, 246, 216, .16); }
+  .how b { display: block; font-family: Bitter, Georgia, serif; font-size: 18px; margin-bottom: 6px; color: #FFE2B0; }
+  .how p { margin: 0; font-size: 15.5px; line-height: 1.55; opacity: .92; }
+  .talk { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: center; border-top: 1px solid var(--line); padding-top: 36px; }
+  .talk p { margin: 0; font-size: 17px; line-height: 1.6; }
+  .talk .big { font-family: Bitter, Georgia, serif; font-weight: 700; font-size: clamp(22px, 2.4vw, 28px); color: var(--sky); margin-bottom: 8px; line-height: 1.25; }
+  .card-contact { background: #FFFCF4; border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; font-size: 16px; line-height: 1.7; }
+  .card-contact strong { color: var(--sky); }
+  .card-contact a { color: var(--ink); text-decoration: none; border-bottom: 1px solid #A8957A; }
+  .card-contact a:hover { border-bottom-color: var(--ink); }
+  .card-contact a:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+  .tagline { text-align: center; margin: 44px 0 0; font-family: Bitter, Georgia, serif; font-weight: 700; font-size: clamp(16px, 1.7vw, 19px); color: var(--sun); letter-spacing: .01em; }
+  .more { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1; color: var(--cream); opacity: 0; text-decoration: none; padding: 6px 10px; animation: fadeIn 3s 8s ease-in forwards; }
+  .more::after { content: ""; display: block; width: 10px; height: 10px; margin: 6px auto 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+  .more:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { .more { animation: none; opacity: .8; } }
+  @media (max-width: 960px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 700px) {
+    .cards, .how, .talk { grid-template-columns: 1fr; }
+    .how div + div { border-left: 0; border-top: 1px solid rgba(255, 246, 216, .16); }
+    .lead { margin-bottom: 32px; }
+  }
+  footer { border-top: 1px solid var(--line); }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -121,6 +163,7 @@
       <a class="mark" href="/" aria-label="West Texas Analytics home">WTA</a>
       <nav aria-label="Main">
         <a href="/" aria-current="page">Home</a>
+        <a href="#about">About</a>
         <a href="https://tools.westtexasanalytics.com/">Tools</a>
         <a href="mailto:kerry@wta.llc">Contact</a>
       </nav>
@@ -128,7 +171,45 @@
     <div class="title">
       <h1 class="vh">West Texas Analytics, LLC</h1>
     </div>
+    <a class="more" href="#about" aria-label="About West Texas Analytics"></a>
   </header>
+  <main class="overview" id="about">
+    <div class="wrap">
+      <p class="kick">West Texas Analytics · San Angelo, Texas</p>
+      <h2>Data, GIS and workflow help for Texas appraisal districts.</h2>
+      <p class="lead">West Texas Analytics is an independent consultancy based in San Angelo. I help county appraisal districts get more out of the data they already have: cleaner records, maps that agree with the roll, and everyday work that takes less time.</p>
+
+      <h3>What I do</h3>
+      <ul class="cards">
+        <li><b>Data quality</b><p>Find and fix the gaps in appraisal records, such as bad mailing addresses, missing details and mismatches between systems.</p></li>
+        <li><b>GIS and mapping</b><p>Parcel maps, aerial imagery and map checks with ArcGIS, kept in step with the appraisal roll.</p></li>
+        <li><b>Workflows</b><p>Simpler, repeatable steps for yearly work in Gemini and Paragon, each with a written manual and short training videos.</p></li>
+        <li><b>Tools</b><p>Practical tools for staff, from Tax Code search and a deadline calendar to data checks built for one district.</p></li>
+      </ul>
+
+      <h3>How I work</h3>
+      <div class="how">
+        <div><b>Done for you, or built for you</b><p>I run the checks with my own tools, or I build tools your staff run themselves.</p></div>
+        <div><b>On-site or remote</b><p>In your office across West Texas, or securely from San Angelo.</p></div>
+        <div><b>Your data stays yours</b><p>The district owns its data and its results. Appraisers make every value decision.</p></div>
+      </div>
+
+      <div class="talk">
+        <div>
+          <p class="big">We start by having a conversation.</p>
+          <p>Tell me what takes your staff the most time, or what you wish your data could tell you, and we can talk through where to begin.</p>
+        </div>
+        <div class="card-contact">
+          <strong>Kerry McClain</strong>, Owner<br>
+          West Texas Analytics, LLC<br>
+          <a href="mailto:kerry@wta.llc">kerry@wta.llc</a> · <a href="tel:+12812172216">281-217-2216</a><br>
+          San Angelo, Texas
+        </div>
+      </div>
+
+      <p class="tagline">Better Data. Smarter Workflows. Stronger Decisions.</p>
+    </div>
+  </main>
   <footer>
     <span><a href="mailto:kerry@wta.llc">kerry@wta.llc</a><span class="sep">·</span><a href="tel:+12812172216">281-217-2216</a></span>
     <span class="place">San Angelo, Texas</span>
