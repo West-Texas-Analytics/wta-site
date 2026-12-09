@@ -238,5 +238,46 @@
     fit(); mq.addEventListener("change", fit);
   })();
 </script>
+<script>
+  // Visit counting (Admin → Traffic on the WTA tools site; wta-shell traffic.py). No cookies are set and
+  // no address is kept: the tools site counts each visitor once a day with a hash it re-salts every day.
+  // Browsers that send Do Not Track or Global Privacy Control are skipped. Visit the site once with
+  // ?notrack to stop counting this browser (?track counts it again).
+  (function () {
+    var HIT = "https://tools.westtexasanalytics.com/hit", nav = navigator, sent = {};
+    var off = nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.globalPrivacyControl === true;
+    try {
+      if (/[?&]notrack\b/.test(location.search)) localStorage.setItem("wta-notrack", "1");
+      if (/[?&]track\b/.test(location.search)) localStorage.removeItem("wta-notrack");
+      if (localStorage.getItem("wta-notrack")) off = true;
+    } catch (x) {}
+    function send(e) {
+      if (off || /bot|crawl|spider|headless/i.test(nav.userAgent)) return;
+      if (e) { if (sent[e]) return; sent[e] = 1; }
+      var q = new URLSearchParams(location.search), z = "";
+      try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (x) {}
+      var body = JSON.stringify({p: location.pathname, r: e ? "" : document.referrer, s: q.get("utm_source") || "",
+                                 z: z, e: e || null});
+      if (nav.sendBeacon && nav.sendBeacon(HIT, new Blob([body], {type: "text/plain"}))) return;
+      try { fetch(HIT, {method: "POST", body: body, keepalive: true, mode: "no-cors"}); } catch (x) {}
+    }
+    send(null);
+    // In-page actions: the About section read (a third of it on screen), and clicks on Tools, email or phone.
+    var about = document.getElementById("about");
+    if (about && "IntersectionObserver" in window) {
+      new IntersectionObserver(function (seen, o) {
+        if (seen.some(function (s) { return s.isIntersecting; })) { send("about"); o.disconnect(); }
+      }, {threshold: 0.33}).observe(about);
+    }
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest && ev.target.closest("a[href]");
+      if (!a) return;
+      var h = a.getAttribute("href");
+      if (h.indexOf("mailto:") === 0) send("email");
+      else if (h.indexOf("tel:") === 0) send("phone");
+      else if (h.indexOf("tools.westtexasanalytics.com") >= 0) send("tools-link");
+    });
+  })();
+</script>
 </body>
 </html>
