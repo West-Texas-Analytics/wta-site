@@ -4,9 +4,10 @@ The West Texas Analytics website, served by GitHub Pages.
 
 - `index.html` — the whole site: animated sunrise over the Twin Buttes (first screen), an About overview below it (what WTA does, how I work, contact), menu (Home · About · Tools · Contact), contact footer.
 - `CNAME` — custom domain for GitHub Pages.
+- Visit counting: a small script at the end of `index.html` sends each page view (and the About section being read, and clicks on Tools, email or phone) to `https://tools.westtexasanalytics.com/hit`, where the WTA shell stores them for **Admin → Traffic** (wta-shell `traffic.py`). No cookies, no stored IP addresses, Do Not Track / Global Privacy Control respected. Open the site once with `?notrack` to stop counting your own browser (`?track` undoes it).
 - Icons (`favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`) and the link-preview image (`og.jpg`).
 
-Tools live in a separate repo: [`kerrymcclain/wta-tools`](https://github.com/kerrymcclain/wta-tools) → https://tools.westtexasanalytics.com
+Tools are served by the WTA shell ([`West-Texas-Analytics/wta-shell`](https://github.com/West-Texas-Analytics/wta-shell), `webtools/`) → https://tools.westtexasanalytics.com
 
 Design source (artwork generators, concepts, notes) is in the private `kerrymcclain/wta-website` repo.
 
