@@ -242,25 +242,46 @@
   // Visit counting (Admin → Traffic on the WTA tools site; wta-shell traffic.py). No cookies are set and
   // no address is kept: the tools site counts each visitor once a day with a hash it re-salts every day.
   // Browsers that send Do Not Track or Global Privacy Control are skipped. Visit the site once with
-  // ?notrack to stop counting this browser (?track counts it again).
+  // ?notrack to stop counting this browser (?track counts it again). Each page load gets a random code that
+  // the browser doesn't keep, so the time the page was on screen and how far it was scrolled (sent as it is
+  // hidden or closed) belong to that page view. Same script as wta-shell traffic.beacon_js.
   (function () {
     var HIT = "https://tools.westtexasanalytics.com/hit", nav = navigator, sent = {};
+    var view = Math.random().toString(36).slice(2, 12), shown = 0, since = Date.now(), deepest = 0;
     var off = nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.globalPrivacyControl === true;
     try {
       if (/[?&]notrack\b/.test(location.search)) localStorage.setItem("wta-notrack", "1");
       if (/[?&]track\b/.test(location.search)) localStorage.removeItem("wta-notrack");
       if (localStorage.getItem("wta-notrack")) off = true;
     } catch (x) {}
-    function send(e) {
+    function post(data) {
       if (off || /bot|crawl|spider|headless/i.test(nav.userAgent)) return;
-      if (e) { if (sent[e]) return; sent[e] = 1; }
-      var q = new URLSearchParams(location.search), z = "";
-      try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (x) {}
-      var body = JSON.stringify({p: location.pathname, r: e ? "" : document.referrer, s: q.get("utm_source") || "",
-                                 z: z, e: e || null});
+      data.p = location.pathname; data.v = view;
+      var body = JSON.stringify(data);
       if (nav.sendBeacon && nav.sendBeacon(HIT, new Blob([body], {type: "text/plain"}))) return;
       try { fetch(HIT, {method: "POST", body: body, keepalive: true, mode: "no-cors"}); } catch (x) {}
     }
+    function send(e) {
+      if (e) { if (sent[e]) return; sent[e] = 1; }
+      var q = new URLSearchParams(location.search), z = "";
+      try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (x) {}
+      post({r: e ? "" : document.referrer, s: q.get("utm_source") || "", z: z, l: nav.language || "", e: e || null});
+    }
+    // Time on screen and how far down the page got, sent each time the page is hidden or closed (totals so far).
+    function scrolled() {
+      var el = document.documentElement, h = Math.max(el.scrollHeight, document.body ? document.body.scrollHeight : 0);
+      deepest = Math.max(deepest, h <= innerHeight ? 100 : Math.round((scrollY + innerHeight) / h * 100));
+    }
+    function leave() {
+      if (since) { shown += Date.now() - since; since = 0; }
+      scrolled();
+      post({k: "leave", t: Math.round(shown / 1000), sc: Math.min(deepest, 100)});
+    }
+    addEventListener("scroll", scrolled, {passive: true});
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") leave(); else since = Date.now();
+    });
+    addEventListener("pagehide", function () { if (since) leave(); });
     send(null);
     // In-page actions: the About section read (a third of it on screen), and clicks on Tools, email or phone.
     var about = document.getElementById("about");
