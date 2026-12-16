@@ -248,6 +248,12 @@
   (function () {
     var HIT = "https://tools.westtexasanalytics.com/hit", nav = navigator, sent = {};
     var view = Math.random().toString(36).slice(2, 12), shown = 0, since = Date.now(), deepest = 0;
+    // A reload isn't a new page view: the tools site keeps it as a reload and adds its time to the first view.
+    var reload = false;
+    try {
+      var nt = performance.getEntriesByType("navigation")[0];
+      reload = nt ? nt.type === "reload" : performance.navigation.type === 1;
+    } catch (x) {}
     var off = nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.globalPrivacyControl === true;
     try {
       if (/[?&]notrack\b/.test(location.search)) localStorage.setItem("wta-notrack", "1");
@@ -265,7 +271,7 @@
       if (e) { if (sent[e]) return; sent[e] = 1; }
       var q = new URLSearchParams(location.search), z = "";
       try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (x) {}
-      post({r: e ? "" : document.referrer, s: q.get("utm_source") || "", z: z, l: nav.language || "", e: e || null});
+      post({r: e ? "" : document.referrer, s: q.get("utm_source") || "", z: z, l: nav.language || "", e: e || null, rl: !e && reload});
     }
     // Time on screen and how far down the page got, sent each time the page is hidden or closed (totals so far).
     function scrolled() {
