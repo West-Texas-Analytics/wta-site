@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>WTA Field</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#15100B;--card:#201710;--line:#3a2a1c;--ink:#EEE2CB;--dim:#b9a88c;--ember:#FF8C28;--copper:#B5541C;--teal:#3DE5D6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Sora,system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.on{background:var(--copper);border-color:var(--copper);color:#fff}
+button.primary{background:var(--ember);border-color:var(--ember);color:#1a1008;font-weight:600}
+#map{position:fixed;inset:0;background:#0d0a07}
+header{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:linear-gradient(#15100Bee,#15100Bcc 70%,#15100B00)}
+header h1{font-size:17px;margin:0 6px 0 0;font-weight:700;letter-spacing:.2px}
+header h1 span{color:var(--ember)}
+#status{font-size:13px;color:var(--dim);margin-left:auto}
+#pick{position:fixed;z-index:1000;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:8px}
+#pick button{min-width:72px;background:#201710ee;backdrop-filter:blur(4px)}
+#sheet{position:fixed;z-index:1100;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;background:var(--card);border-top:2px solid var(--ember);
+  border-radius:16px 16px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(105%);transition:transform .2s}
+#sheet.open{transform:none}
+@media(min-width:900px){#sheet{left:auto;right:12px;bottom:12px;top:84px;width:420px;max-height:none;border-radius:16px;border:1px solid var(--line);border-top:2px solid var(--ember)}}
+#sheet h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--dim);font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--dim);width:42%;overflow-wrap:anywhere}
+td:last-child{overflow-wrap:anywhere}
+label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
+select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+.photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.photos img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--dim);font-size:14px;min-height:32px}
+.modal{position:fixed;inset:0;z-index:1200;background:#000a;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:560px;width:100%;max-height:86vh;overflow:auto}
+.box h2{margin:0 0 8px;font-size:20px}
+.box p{margin:8px 0;color:var(--ink)}
+.box ol{padding-left:20px;margin:8px 0}
+.small{font-size:13px;color:var(--dim)}
+a{color:var(--teal)}
+.chg{border-bottom:1px solid var(--line);padding:8px 0}
+.chg b{display:block}
+.toast{position:fixed;z-index:1300;left:50%;top:84px;transform:translateX(-50%);background:var(--copper);color:#fff;padding:8px 14px;border-radius:10px;display:none;font-size:14px}
+.leaflet-container{font-family:Sora,system-ui,sans-serif}
+.me{width:18px;height:18px;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 0 0 2px #0006}
+.arrow{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:16px solid var(--teal);transform-origin:50% 100%;margin:-30px 0 0 2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header>
+  <h1>WTA <span>Field</span></h1>
+  <button id="bLoad">Parcels</button>
+  <button id="bFollow" class="on" aria-pressed="true">Follow</button>
+  <button id="bSearch">Search</button>
+  <button id="bChanges">Changes <span id="nChg">0</span></button>
+  <button id="bHelp" aria-label="Help">?</button>
+  <span id="status">Starting…</span>
+</header>
+
+<div id="pick" aria-label="Pick the parcel">
+  <button data-p="left">◀ Left</button>
+  <button data-p="here" class="primary">Here</button>
+  <button data-p="ahead">Ahead</button>
+  <button data-p="right">Right ▶</button>
+</div>
+
+<section id="sheet" aria-live="polite">
+  <div class="row" style="margin-top:0;justify-content:space-between">
+    <div style="flex:1">
+      <h2 id="pTitle">Parcel</h2>
+      <p class="sub" id="pSub"></p>
+    </div>
+    <button id="bClose" aria-label="Close">✕</button>
+  </div>
+  <div class="row">
+    <button id="bSpeak">Read aloud</button>
+    <button id="bZoom">Zoom to</button>
+  </div>
+  <table id="pKey"></table>
+  <label for="cond">Condition</label>
+  <select id="cond">
+    <option value="">Not noted</option>
+    <option>Excellent</option><option>Good</option><option>Average</option>
+    <option>Fair</option><option>Poor</option><option>Unsound</option>
+  </select>
+  <label for="note">Field notes (type, dictate with the keyboard mic, or write with the Pencil)</label>
+  <textarea id="note" placeholder="New carport, about 20 by 20. Roof replaced."></textarea>
+  <div class="row">
+    <label class="small" style="margin:0;display:flex;align-items:center"><button type="button" id="bPhoto">Add photo</button></label>
+    <input id="photoIn" type="file" accept="image/*" capture="environment" hidden>
+    <button id="bSave" class="primary">Save to change list</button>
+  </div>
+  <div class="photos" id="photos"></div>
+  <details>
+    <summary>All fields on record</summary>
+    <table id="pAll"></table>
+  </details>
+</section>
+
+<div class="modal" id="mLoad" role="dialog" aria-modal="true" aria-labelledby="mLoadT">
+  <div class="box">
+    <h2 id="mLoadT">Load a county's parcels</h2>
+    <p>Pick a parcel file from this device. It stays on the device and is never uploaded.</p>
+    <ol>
+      <li><b>GeoJSON</b> (.geojson or .json), or</li>
+      <li><b>Zipped shapefile</b> (.zip holding .shp, .dbf, .prj)</li>
+    </ol>
+    <p class="small">A district's own GIS parcels joined to a CAMA extract work best. Statewide Texas parcels are free from the TxGIO DataHub (StratMap Land Parcels). A File Geodatabase needs converting first, for example: <code>ogr2ogr -f GeoJSON -t_srs EPSG:4326 irion.geojson parcels.gdb</code></p>
+    <div class="row">
+      <button class="primary" id="bPickFile">Choose file</button>
+      <input id="fileIn" type="file" accept=".geojson,.json,.zip,application/json,application/zip" hidden>
+      <button id="bClear">Remove loaded parcels</button>
+      <button data-close>Close</button>
+    </div>
+    <p class="small" id="loadMsg"></p>
+  </div>
+</div>
+
+<div class="modal" id="mSearch" role="dialog" aria-modal="true" aria-labelledby="mSearchT">
+  <div class="box">
+    <h2 id="mSearchT">Find a parcel</h2>
+    <input id="q" type="search" placeholder="Owner, address or ID" style="width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px">
+    <div id="results" style="margin-top:8px"></div>
+    <div class="row"><button data-close>Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mChanges" role="dialog" aria-modal="true" aria-labelledby="mChangesT">
+  <div class="box">
+    <h2 id="mChangesT">Today's change list</h2>
+    <div id="chgList"></div>
+    <div class="row">
+      <button class="primary" id="bCsv">Download CSV</button>
+      <button id="bCopy">Copy as text</button>
+      <button data-close>Close</button>
+    </div>
+    <p class="small">Notes and photos stay on this iPad until exported. The CSV lists photo counts; photos stay here for now.</p>
+  </div>
+</div>
+
+<div class="modal" id="mHelp" role="dialog" aria-modal="true" aria-labelledby="mHelpT">
+  <div class="box">
+    <h2 id="mHelpT">How it works</h2>
+    <ol>
+      <li><b>Parcels:</b> load a county once; it's kept on this device.</li>
+      <li><b>Follow:</b> the map tracks your position (teal dot, arrow = direction of travel).</li>
+      <li><b>Left / Here / Ahead / Right:</b> picks the parcel about 120 ft to that side of you, or under you. Or tap any parcel.</li>
+      <li><b>Notes:</b> condition, notes and photos save to that parcel's change list.</li>
+      <li><b>Changes:</b> review the day's list and download it as a CSV for the office.</li>
+    </ol>
+    <p class="small">Imagery is Esri World Imagery and needs a connection. Interim tool, not the finished iPad app: no CAMA write-back, no routing, no sketching yet.</p>
+    <div class="row"><button data-close>Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script src="https://unpkg.com/shpjs@4.0.4/dist/shp.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); };
+
+/* ---------- storage (IndexedDB) ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('wta-field', 1);
+  r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('notes', {keyPath: 'key'}); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = async (store, mode, fn) => { const d = await dbp; return new Promise((res, rej) => { const t = d.transaction(store, mode); const s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out); t.onerror = () => rej(t.error); }); };
+const kvGet = k => tx('kv', 'readonly', s => s.get(k));
+const kvSet = (k, v) => tx('kv', 'readwrite', s => s.put(v, k));
+const noteGet = k => tx('notes', 'readonly', s => s.get(k));
+const notePut = v => tx('notes', 'readwrite', s => s.put(v));
+const notesAll = () => tx('notes', 'readonly', s => s.getAll());
+
+/* ---------- map ---------- */
+const map = L.map('map', {zoomControl: false, attributionControl: true}).setView([31.2, -100.9], 9);
+L.control.zoom({position: 'bottomright'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 20, maxNativeZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {maxZoom: 20, maxNativeZoom: 19, opacity: .7}).addTo(map);
+
+let fc = null, layer = null, idField = null, selected = null, selLayer = null, current = null;
+const styleBase = {color: '#FFD27A', weight: 1.2, fill: true, fillOpacity: 0.02};
+const styleSel = {color: '#FF8C28', weight: 3.5, fillOpacity: 0.18};
+
+const pickField = (props, res) => { const k = Object.keys(props || {}); for (const r of res) { const f = k.find(x => r.test(x)); if (f) return f; } return null; };
+const ID_RES = [/^prop.?id$/i, /^account/i, /^acct/i, /^geo.?id/i, /^prop.?id/i, /parcel.?id/i, /^pid$/i, /^objectid$/i, /^fid$/i];
+const fieldsFor = p => ({
+  owner: pickField(p, [/owner.?name/i, /^owner/i, /^name$/i, /owner/i]),
+  addr: pickField(p, [/situs/i, /^site.?addr/i, /address/i, /addr/i]),
+  acres: pickField(p, [/acre/i, /^acres?$/i]),
+  year: pickField(p, [/yr.?built/i, /year.?built/i, /eff.?yr/i]),
+  value: pickField(p, [/mkt|market/i, /appr/i, /tot.*val/i, /value/i]),
+  legal: pickField(p, [/legal/i])
+});
+let F = {};
+
+const keyOf = f => String(idField ? f.properties[idField] : f.__i);
+
+function drawParcels() {
+  if (layer) layer.remove();
+  if (!fc) return;
+  fc.features.forEach((f, i) => { f.__i = i; try { f.__bb = turf.bbox(f); } catch (e) { f.__bb = null; } });
+  const p0 = fc.features[0]?.properties || {};
+  idField = pickField(p0, ID_RES); F = fieldsFor(p0);
+  layer = L.geoJSON(fc, {style: styleBase, onEachFeature: (f, l) => l.on('click', () => select(f, l))}).addTo(map);
+  setStatus();
+}
+
+function findAt(lng, lat) {
+  if (!fc) return null;
+  const pt = turf.point([lng, lat]);
+  for (const f of fc.features) {
+    const b = f.__bb; if (!b || lng < b[0] || lng > b[2] || lat < b[1] || lat > b[3]) continue;
+    try { if (turf.booleanPointInPolygon(pt, f)) return f; } catch (e) {}
+  }
+  return null;
+}
+function layerFor(f) { let hit = null; layer && layer.eachLayer(l => { if (l.feature === f) hit = l; }); return hit; }
+
+async function select(f, l) {
+  if (selLayer) selLayer.setStyle(styleBase);
+  selected = f; selLayer = l || layerFor(f);
+  if (selLayer) { selLayer.setStyle(styleSel); selLayer.bringToFront(); }
+  const p = f.properties || {};
+  $('pTitle').textContent = p[F.addr] || p[F.owner] || ('Parcel ' + keyOf(f));
+  $('pSub').textContent = [idField ? idField + ' ' + keyOf(f) : '', p[F.owner] && p[F.addr] ? p[F.owner] : ''].filter(Boolean).join(' · ');
+  const key = [['Owner', F.owner], ['Address', F.addr], ['Acres', F.acres], ['Year built', F.year], ['Value', F.value], ['Legal', F.legal]]
+    .filter(([, k]) => k && p[k] != null && p[k] !== '').map(([n, k]) => `<tr><td>${esc(n)}</td><td>${esc(p[k])}</td></tr>`).join('');
+  $('pKey').innerHTML = key || '<tr><td>Record</td><td>No common fields found; see all fields below.</td></tr>';
+  $('pAll').innerHTML = Object.entries(p).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  const n = await noteGet(keyOf(f)).catch(() => null);
+  current = n || {key: keyOf(f), condition: '', note: '', photos: []};
+  $('cond').value = current.condition || ''; $('note').value = current.note || '';
+  drawPhotos();
+  $('sheet').classList.add('open');
+}
+function drawPhotos() {
+  $('photos').innerHTML = '';
+  (current?.photos || []).forEach(b => { const i = document.createElement('img'); i.src = URL.createObjectURL(b); i.alt = 'Field photo'; $('photos').appendChild(i); });
+}
+
+/* ---------- GPS ---------- */
+let me = null, meMarker = null, arrow = null, follow = true, lastFix = null, heading = null;
+const meIcon = L.divIcon({className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9]});
+function onFix(pos) {
+  const {latitude: lat, longitude: lng, heading: h, speed, accuracy} = pos.coords;
+  if (h != null && !isNaN(h) && speed > 1) heading = h;
+  else if (lastFix) { const d = turf.distance([lastFix[1], lastFix[0]], [lng, lat], {units: 'meters'}); if (d > 8) heading = (turf.bearing([lastFix[1], lastFix[0]], [lng, lat]) + 360) % 360; }
+  if (!lastFix || turf.distance([lastFix[1], lastFix[0]], [lng, lat], {units: 'meters'}) > 8) lastFix = [lat, lng];
+  me = {lat, lng, accuracy};
+  if (!meMarker) meMarker = L.marker([lat, lng], {icon: meIcon, interactive: false, zIndexOffset: 1000}).addTo(map); else meMarker.setLatLng([lat, lng]);
+  const html = heading == null ? '<div class="me"></div>' : `<div style="transform:rotate(${heading}deg)"><div class="me"></div><div class="arrow"></div></div>`;
+  meMarker.setIcon(L.divIcon({className: '', html, iconSize: [18, 18], iconAnchor: [9, 9]}));
+  if (follow) map.setView([lat, lng], Math.max(map.getZoom(), 17), {animate: false});
+  setStatus();
+}
+function setStatus() {
+  const parts = [];
+  parts.push(fc ? `${fc.features.length.toLocaleString()} parcels` : 'No parcels loaded');
+  parts.push(me ? `GPS ±${Math.round(me.accuracy * 3.281)} ft` : 'Waiting for GPS');
+  $('status').textContent = parts.join(' · ');
+}
+if ('geolocation' in navigator) navigator.geolocation.watchPosition(onFix, e => { $('status').textContent = 'GPS: ' + e.message; }, {enableHighAccuracy: true, maximumAge: 2000, timeout: 20000});
+else $('status').textContent = 'No GPS in this browser';
+map.on('dragstart', () => { follow = false; $('bFollow').classList.remove('on'); $('bFollow').setAttribute('aria-pressed', 'false'); });
+$('bFollow').onclick = () => { follow = !follow; $('bFollow').classList.toggle('on', follow); $('bFollow').setAttribute('aria-pressed', follow); if (follow && me) map.setView([me.lat, me.lng], Math.max(map.getZoom(), 17)); };
+
+$('pick').onclick = e => {
+  const which = e.target.closest('button')?.dataset.p; if (!which) return;
+  if (!fc) return openM('mLoad');
+  if (!me) return toast('Waiting for a GPS fix');
+  let pt = [me.lng, me.lat];
+  const h = heading ?? 0;
+  if (which !== 'here') {
+    if (heading == null) toast('No direction yet: drive a few yards first. Using north.');
+    const b = which === 'left' ? h - 90 : which === 'right' ? h + 90 : h;
+    pt = turf.destination(pt, 36, b, {units: 'meters'}).geometry.coordinates;
+  }
+  const f = findAt(pt[0], pt[1]);
+  if (f) select(f); else toast('No parcel there');
+};
+
+/* ---------- loading parcels ---------- */
+function openM(id) { $(id).classList.add('open'); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('open'));
+$('bLoad').onclick = () => openM('mLoad');
+$('bPickFile').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async () => {
+  const file = $('fileIn').files[0]; if (!file) return;
+  $('loadMsg').textContent = `Reading ${file.name} (${(file.size / 1048576).toFixed(1)} MB)…`;
+  try {
+    let gj;
+    if (/\.zip$/i.test(file.name)) gj = await shp(await file.arrayBuffer());
+    else gj = JSON.parse(await file.text());
+    if (Array.isArray(gj)) gj = {type: 'FeatureCollection', features: gj.flatMap(g => g.features)};
+    if (gj.type !== 'FeatureCollection') throw new Error('Not a FeatureCollection');
+    gj.features = gj.features.filter(f => f.geometry && /Polygon/.test(f.geometry.type));
+    const c = gj.features[0] && turf.centroid(gj.features[0]).geometry.coordinates;
+    if (!c || Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90) throw new Error('Coordinates are not longitude/latitude. Reproject to EPSG:4326, or include the .prj in the zip.');
+    fc = gj; drawParcels(); map.fitBounds(layer.getBounds());
+    await kvSet('parcels', {name: file.name, fc: gj});
+    $('loadMsg').textContent = `Loaded ${gj.features.length.toLocaleString()} parcels from ${file.name}. ID field: ${idField || 'none found (using row number)'}.`;
+    follow = false; $('bFollow').classList.remove('on');
+  } catch (err) { $('loadMsg').textContent = 'Could not read that file: ' + err.message; }
+  $('fileIn').value = '';
+};
+$('bClear').onclick = async () => { fc = null; if (layer) layer.remove(); layer = null; await kvSet('parcels', null); $('loadMsg').textContent = 'Parcels removed from this device. Notes are kept.'; setStatus(); };
+
+/* ---------- sheet actions ---------- */
+$('bClose').onclick = () => { $('sheet').classList.remove('open'); if (selLayer) selLayer.setStyle(styleBase); };
+$('bZoom').onclick = () => { if (selLayer) { follow = false; $('bFollow').classList.remove('on'); map.fitBounds(selLayer.getBounds(), {maxZoom: 19}); } };
+$('bSpeak').onclick = () => {
+  if (!selected || !('speechSynthesis' in window)) return;
+  const p = selected.properties, say = [];
+  if (p[F.addr]) say.push(p[F.addr]); if (p[F.owner]) say.push('Owner ' + p[F.owner]);
+  if (p[F.acres]) say.push(p[F.acres] + ' acres'); if (p[F.year]) say.push('built ' + p[F.year]);
+  if (p[F.value]) say.push('value ' + p[F.value]);
+  if (current?.note) say.push('Your note: ' + current.note);
+  speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(say.join('. ') || 'No record details.'));
+};
+$('bPhoto').onclick = () => $('photoIn').click();
+$('photoIn').onchange = () => { const f = $('photoIn').files[0]; if (f && current) { current.photos = [...(current.photos || []), f]; drawPhotos(); } $('photoIn').value = ''; };
+$('bSave').onclick = async () => {
+  if (!current || !selected) return;
+  const c = turf.centroid(selected).geometry.coordinates;
+  Object.assign(current, {condition: $('cond').value, note: $('note').value.trim(), ts: new Date().toLocaleString(),
+    label: $('pTitle').textContent, lat: +c[1].toFixed(6), lng: +c[0].toFixed(6), idField: idField || 'row'});
+  await notePut(current); toast('Saved to the change list'); countChanges();
+};
+
+/* ---------- search ---------- */
+$('bSearch').onclick = () => { if (!fc) return openM('mLoad'); openM('mSearch'); setTimeout(() => $('q').focus(), 50); };
+$('q').oninput = () => {
+  const q = $('q').value.trim().toLowerCase(); if (q.length < 2) { $('results').innerHTML = ''; return; }
+  const hits = [];
+  for (const f of fc.features) {
+    const p = f.properties, hay = [p[F.owner], p[F.addr], keyOf(f), p[F.legal]].join(' ').toLowerCase();
+    if (hay.includes(q)) { hits.push(f); if (hits.length >= 40) break; }
+  }
+  $('results').innerHTML = hits.map(f => `<button class="chg" style="width:100%;text-align:left;margin:4px 0" data-i="${f.__i}"><b>${esc(f.properties[F.addr] || f.properties[F.owner] || 'Parcel ' + keyOf(f))}</b><span class="small">${esc(f.properties[F.owner] || '')} · ${esc(keyOf(f))}</span></button>`).join('') || '<p class="small">No matches.</p>';
+};
+$('results').onclick = e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const f = fc.features[+b.dataset.i]; $('mSearch').classList.remove('open');
+  follow = false; $('bFollow').classList.remove('on');
+  const l = layerFor(f); if (l) map.fitBounds(l.getBounds(), {maxZoom: 18}); select(f, l);
+};
+
+/* ---------- change list ---------- */
+async function countChanges() { const a = await notesAll().catch(() => []); $('nChg').textContent = a.filter(n => n.note || n.condition || n.photos?.length).length; return a; }
+const rows = a => a.filter(n => n.note || n.condition || n.photos?.length).sort((x, y) => String(x.ts).localeCompare(String(y.ts)));
+$('bChanges').onclick = async () => {
+  const a = rows(await countChanges());
+  $('chgList').innerHTML = a.map(n => `<div class="chg"><b>${esc(n.label || n.key)}</b><span class="small">${esc(n.idField)} ${esc(n.key)} · ${esc(n.ts)}${n.condition ? ' · ' + esc(n.condition) : ''}${n.photos?.length ? ' · ' + n.photos.length + ' photo(s)' : ''}</span><div>${esc(n.note)}</div></div>`).join('') || '<p class="small">Nothing saved yet.</p>';
+  openM('mChanges');
+};
+const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+$('bCsv').onclick = async () => {
+  const a = rows(await notesAll());
+  const lines = [['id_field', 'id', 'label', 'condition', 'note', 'photos', 'saved', 'lat', 'lng'].join(',')]
+    .concat(a.map(n => [n.idField, n.key, n.label, n.condition, n.note, n.photos?.length || 0, n.ts, n.lat, n.lng].map(csvCell).join(',')));
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'}));
+  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const link = Object.assign(document.createElement('a'), {href: url, download: `wta-field-changes-${stamp}.csv`});
+  document.body.appendChild(link); link.click(); link.remove();
+};
+$('bCopy').onclick = async () => {
+  const a = rows(await notesAll());
+  const text = a.map(n => `${n.label || n.key} (${n.idField} ${n.key})${n.condition ? ' – ' + n.condition : ''}: ${n.note}`).join('\n');
+  try { await navigator.clipboard.writeText(text); toast('Copied'); } catch (e) { toast('Copy blocked by the browser'); }
+};
+$('bHelp').onclick = () => openM('mHelp');
+
+/* ---------- start ---------- */
+(async () => {
+  try { const saved = await kvGet('parcels'); if (saved?.fc) { fc = saved.fc; drawParcels(); } } catch (e) {}
+  countChanges(); setStatus();
+  if (!fc) openM('mHelp');
+})();
+}
+</script>
+</body>
+</html>
