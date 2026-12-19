@@ -131,6 +131,12 @@ a{color:var(--teal)}
       <button id="bClear">Remove loaded parcels</button>
       <button data-close>Close</button>
     </div>
+    <h2 style="margin-top:18px;font-size:17px">Or pull a Texas county from TxGIO</h2>
+    <p class="small">Downloads StratMap Land Parcels straight from the state's service (needs a connection; a rural county is a few MB).</p>
+    <div class="row">
+      <input id="county" placeholder="County, e.g. IRION" style="flex:1;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px">
+      <button class="primary" id="bTx">Pull parcels</button>
+    </div>
     <p class="small" id="loadMsg"></p>
   </div>
 </div>
@@ -327,6 +333,32 @@ $('fileIn').onchange = async () => {
     follow = false; $('bFollow').classList.remove('on');
   } catch (err) { $('loadMsg').textContent = 'Could not read that file: ' + err.message; }
   $('fileIn').value = '';
+};
+const TX_LAYER = 'https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/stratmap_land_parcels_48_most_recent/MapServer/0/query';
+async function useCollection(gj, name) {
+  gj.features = gj.features.filter(f => f.geometry && /Polygon/.test(f.geometry.type));
+  if (!gj.features.length) throw new Error('No parcel polygons came back.');
+  fc = gj; drawParcels(); map.fitBounds(layer.getBounds());
+  await kvSet('parcels', {name, fc: gj});
+  $('loadMsg').textContent = `Loaded ${gj.features.length.toLocaleString()} parcels from ${name}. ID field: ${idField || 'none found (using row number)'}.`;
+  follow = false; $('bFollow').classList.remove('on'); $('bFollow').setAttribute('aria-pressed', 'false');
+}
+$('bTx').onclick = async () => {
+  const county = $('county').value.trim().toUpperCase().replace(/'/g, ''); if (!county) return;
+  const all = []; let offset = 0;
+  try {
+    for (let page = 0; page < 60; page++) {
+      $('loadMsg').textContent = `Pulling ${county} parcels… ${all.length.toLocaleString()} so far`;
+      const u = TX_LAYER + '?' + new URLSearchParams({where: `UPPER(county) = '${county}'`, outFields: '*', outSR: '4326', f: 'geojson', resultOffset: offset, resultRecordCount: 1000, orderByFields: 'OBJECTID'});
+      const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(); if (j.error) throw new Error(j.error.message || 'service error');
+      const got = j.features || []; all.push(...got);
+      if (got.length < 1000 && !j.exceededTransferLimit && !(j.properties && j.properties.exceededTransferLimit)) break;
+      offset += got.length; if (!got.length) break;
+    }
+    if (!all.length) throw new Error(`No parcels found for "${county}". Check the spelling, or the county may not be in StratMap yet.`);
+    await useCollection({type: 'FeatureCollection', features: all}, `TxGIO StratMap, ${county} County`);
+  } catch (err) { $('loadMsg').textContent = 'Could not pull parcels: ' + err.message; }
 };
 $('bClear').onclick = async () => { fc = null; if (layer) layer.remove(); layer = null; await kvSet('parcels', null); $('loadMsg').textContent = 'Parcels removed from this device. Notes are kept.'; setStatus(); };
 
