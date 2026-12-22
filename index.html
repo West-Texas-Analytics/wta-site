@@ -244,10 +244,13 @@
   // Browsers that send Do Not Track or Global Privacy Control are skipped. Visit the site once with
   // ?notrack to stop counting this browser (?track counts it again). Each page load gets a random code that
   // the browser doesn't keep, so the time the page was on screen and how far it was scrolled (sent as it is
-  // hidden or closed) belong to that page view. Same script as wta-shell traffic.beacon_js.
+  // hidden or closed) belong to that page view, with a yes or no for "a mouse, key or touch was used" (nothing
+  // about what or where), and a page view says if the browser reports a program drives it (webdriver): the
+  // tools site uses both to set likely bots apart. Same script as wta-shell traffic.beacon_js.
   (function () {
     var HIT = "https://tools.westtexasanalytics.com/hit", nav = navigator, sent = {};
     var view = Math.random().toString(36).slice(2, 12), shown = 0, since = Date.now(), deepest = 0;
+    var touched = false;
     // A reload isn't a new page view: the tools site keeps it as a reload and adds its time to the first view.
     var reload = false;
     try {
@@ -271,7 +274,8 @@
       if (e) { if (sent[e]) return; sent[e] = 1; }
       var q = new URLSearchParams(location.search), z = "";
       try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (x) {}
-      post({r: e ? "" : document.referrer, s: q.get("utm_source") || "", z: z, l: nav.language || "", e: e || null, rl: !e && reload});
+      post({r: e ? "" : document.referrer, s: q.get("utm_source") || "", z: z, l: nav.language || "", e: e || null, rl: !e && reload,
+            wd: !e && nav.webdriver === true});
     }
     // Time on screen and how far down the page got, sent each time the page is hidden or closed (totals so far).
     function scrolled() {
@@ -281,8 +285,12 @@
     function leave() {
       if (since) { shown += Date.now() - since; since = 0; }
       scrolled();
-      post({k: "leave", t: Math.round(shown / 1000), sc: Math.min(deepest, 100)});
+      post({k: "leave", t: Math.round(shown / 1000), sc: Math.min(deepest, 100), "in": touched});
     }
+    // Whether a person's hand was on it: a mouse moved or clicked, a key, a touch or a wheel. Only yes or no.
+    ["pointermove", "pointerdown", "keydown", "touchstart", "wheel"].forEach(function (name) {
+      addEventListener(name, function () { touched = true; }, {passive: true, once: true});
+    });
     addEventListener("scroll", scrolled, {passive: true});
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") leave(); else since = Date.now();
