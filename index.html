@@ -106,6 +106,14 @@
   .card-contact a:hover { border-bottom-color: var(--ink); }
   .card-contact a:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
   .tagline { text-align: center; margin: 44px 0 0; font-family: Bitter, Georgia, serif; font-weight: 700; font-size: clamp(16px, 1.7vw, 19px); color: var(--sun); letter-spacing: .01em; }
+  /* Tagline in the dawn sky: one from taglines.json per visit (each shown before any repeats). It arrives as the
+     sun clears the buttes, word by word with a slight rise, then stays put: nothing changes while you look. */
+  .title .motto { margin: 0 auto; max-width: 26ch; text-wrap: balance; font-family: Bitter, Georgia, serif; font-weight: 700; font-size: clamp(20px, 2.6vw, 34px);
+    line-height: 1.25; letter-spacing: -0.005em; color: var(--cream); text-shadow: 0 1px 14px rgba(20, 28, 40, .45); min-height: 2.5em; }
+  .motto span { display: inline-block; opacity: 0; transform: translateY(8px); filter: blur(2px);
+    animation: word 1.1s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(5.6s + var(--i) * 140ms); }
+  @keyframes word { to { opacity: 1; transform: none; filter: none; } }
+  @media (prefers-reduced-motion: reduce) { .motto span { animation: none; opacity: 1; transform: none; filter: none; } }
   .more { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1; color: var(--cream); opacity: 0; text-decoration: none; padding: 6px 10px; animation: fadeIn 3s 8s ease-in forwards; }
   .more::after { content: ""; display: block; width: 10px; height: 10px; margin: 6px auto 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
   .more:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
@@ -170,6 +178,7 @@
     </div>
     <div class="title">
       <h1 class="vh">West Texas Analytics, LLC</h1>
+      <p class="motto" id="motto" aria-live="off"></p>
     </div>
     <a class="more" href="#about" aria-label="About West Texas Analytics"></a>
   </header>
@@ -216,6 +225,34 @@
     <span class="site">www.WestTexasAnalytics.com</span>
   </footer>
 </div>
+<script>
+  // Tagline: a shuffled round of taglines.json, one per visit, kept in this browser so each is seen before any repeats
+  // (no cookie; if storage is off, a random pick). The first line is the fallback if the list can't be fetched.
+  (function () {
+    var el = document.getElementById("motto");
+    var show = function (t) {
+      el.innerHTML = t.split(" ").map(function (w, i) {
+        return '<span style="--i:' + i + '">' + w.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</span>";
+      }).join(" ");
+    };
+    var pick = function (list) {
+      var bag = null, i;
+      try { bag = JSON.parse(localStorage.getItem("wta-motto-bag") || "null"); } catch (x) {}
+      if (!bag || !bag.length || bag.some(function (n) { return n >= list.length; })) {
+        bag = list.map(function (_, n) { return n; });
+        for (i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+        try { var last = +localStorage.getItem("wta-motto-last"); if (bag.length > 1 && bag[0] === last) bag.push(bag.shift()); } catch (x) {}
+      }
+      var n = bag.shift();
+      try { localStorage.setItem("wta-motto-bag", JSON.stringify(bag)); localStorage.setItem("wta-motto-last", n); } catch (x) {}
+      return list[n];
+    };
+    var fallback = "If it's repetitive or a pain, I fix it, automate it, or make it go away.";
+    fetch("taglines.json", {cache: "no-cache"}).then(function (r) { return r.json(); })
+      .then(function (d) { var l = (d.taglines || []).filter(Boolean); show(l.length ? pick(l) : fallback); })
+      .catch(function () { show(fallback); });
+  })();
+</script>
 <script>
   (function () {
     // Stars (warm white), spread over the whole sky including the extended area above the frame.
