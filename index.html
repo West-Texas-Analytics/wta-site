@@ -247,7 +247,7 @@
       try { localStorage.setItem("wta-motto-bag", JSON.stringify(bag)); localStorage.setItem("wta-motto-last", n); } catch (x) {}
       return list[n];
     };
-    var fallback = "If it's repetitive or a pain, I fix it, automate it, or make it go away.";
+    var fallback = "If it's repetitive or a pain, we fix it, automate it, or make it go away.";
     fetch("taglines.json", {cache: "no-cache"}).then(function (r) { return r.json(); })
       .then(function (d) { var l = (d.taglines || []).filter(Boolean); show(l.length ? pick(l) : fallback); })
       .catch(function () { show(fallback); });
